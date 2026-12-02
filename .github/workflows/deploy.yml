@@ -3,6 +3,7 @@ name: Build and Attach Android APK on Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 jobs:
   build-and-release:
@@ -43,10 +44,8 @@ jobs:
             npm install --legacy-peer-deps
           fi
 
-          # Replace broken jfrog Boost URL with archives.boost.io in node_modules build.gradle files
           node -e '
             const fs = require("fs");
-            const path = require("path");
             const targets = [
               "node_modules/expo-modules-core/android/build.gradle",
               "node_modules/react-native/ReactAndroid/build.gradle",
