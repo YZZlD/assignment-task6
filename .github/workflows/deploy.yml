@@ -44,7 +44,7 @@ jobs:
           if [ ! -d "android" ]; then
             npx expo prebuild --platform android --no-install
           fi
-          node -e "try { require('@react-native-community/cli'); console.log('cli module loaded'); } catch (e) { console.error(e.stack || e); }"
+          node ./node_modules/@react-native-community/cli/build/bin.js config --verbose || true
           cd android && ./gradlew assembleRelease
 
       - name: 8. Locate Built APK & Rename
