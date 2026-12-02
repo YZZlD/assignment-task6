@@ -34,8 +34,8 @@ jobs:
       - name: 5. Install Project Dependencies
         run: npm ci || npm install
 
-      - name: 6. Setup Expo CLI & EAS CLI
-        run: npm install -g expo-cli eas-cli
+      - name: 6. Setup EAS CLI
+        run: npm install -g eas-cli
 
       - name: 7. Prebuild & Build Android APK
         env:
@@ -44,7 +44,7 @@ jobs:
           if [ ! -d "android" ]; then
             npx expo prebuild --platform android --non-interactive
           fi
-          npx expo run:android --variant release || (cd android && ./gradlew assembleRelease)
+          cd android && ./gradlew assembleRelease
 
       - name: 8. Locate Built APK & Rename
         run: |
