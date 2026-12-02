@@ -1,0 +1,58 @@
+name: Build and Attach Android APK on Release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: 3. Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 4. Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 5. Install Project Dependencies
+        run: npm ci
+
+      - name: 6. Setup Expo CLI & EAS CLI
+        run: |
+          npm install -g expo-cli eas-cli
+
+      - name: 7. Build Android Standalone APK
+        run: |
+          npx expo run:android --variant release || (cd android && ./gradlew assembleRelease)
+
+      - name: 8. Locate Built APK & Rename
+        run: |
+          mkdir -p build-output
+          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "APK build file not found!"
+            exit 1
+          fi
+          cp "$APK_PATH" build-output/app-release.apk
+
+      - name: 9. Upload APK Asset to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build-output/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
