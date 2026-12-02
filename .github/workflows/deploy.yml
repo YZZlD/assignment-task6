@@ -31,41 +31,57 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: 5. Install Project Dependencies
-        run: npm ci || npm install
+      - name: 5. Install Dependencies
+        run: npm ci || npm install --legacy-peer-deps
 
-      - name: 6. Prebuild & Build Android APK
+      - name: 6. Prebuild, Patch Boost URL & Build Real APK
         env:
           CI: 'true'
-          GRADLE_OPTS: '-Xmx3072m -Xss4m -Dorg.gradle.jvmargs="-Xmx3072m -Xss4m"'
         run: |
           if [ ! -d "android" ]; then
             npx expo prebuild --platform android --no-install
-            npm install || npm install --legacy-peer-deps
+            npm install --legacy-peer-deps
           fi
 
-          BOOST_DIR="node_modules/expo-modules-core/android/build/downloads"
-          BOOST_FILE="$BOOST_DIR/boost_1_76_0.tar.gz"
-          mkdir -p "$BOOST_DIR"
-          rm -f "$BOOST_FILE"
+          # Replace broken jfrog Boost URL with archives.boost.io in node_modules build.gradle files
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const targets = [
+              "node_modules/expo-modules-core/android/build.gradle",
+              "node_modules/react-native/ReactAndroid/build.gradle",
+              "node_modules/react-native-reanimated/android/build.gradle"
+            ];
+            for (const file of targets) {
+              if (fs.existsSync(file)) {
+                const before = fs.readFileSync(file, "utf8");
+                const after = before.replace(
+                  /https:\/\/boostorg\.jfrog\.io\/artifactory\/main\/release/g,
+                  "https://archives.boost.io/release"
+                );
+                if (after !== before) {
+                  fs.writeFileSync(file, after, "utf8");
+                  console.log("Patched Boost URL in:", file);
+                }
+              }
+            }
+          '
 
-          curl -fL --retry 3 \
-            "https://archives.boost.io/release/1.76.0/source/boost_1_76_0.tar.gz" \
-            -o "$BOOST_FILE" || \
-          curl -fL --retry 3 \
-            "https://sourceforge.net/projects/boost/files/boost/1.76.0/boost_1_76_0.tar.gz/download" \
-            -o "$BOOST_FILE"
+          rm -rf node_modules/*/android/build/downloads/boost_*
 
-          file "$BOOST_FILE"
-          npx react-native config --verbose
-          cd android && ./gradlew assembleRelease
+          if ! grep -q "org.gradle.jvmargs=" android/gradle.properties 2>/dev/null; then
+            echo "org.gradle.jvmargs=-Xmx3072m -Xss4m" >> android/gradle.properties
+          fi
+
+          cd android
+          ./gradlew assembleRelease --no-daemon
 
       - name: 7. Locate Built APK & Rename
         run: |
           mkdir -p build-output
           APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_PATH" ]; then
-            echo "APK build file not found!"
+            echo "Real APK build file not found!"
             exit 1
           fi
           cp "$APK_PATH" build-output/app-release.apk
