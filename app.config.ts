@@ -4,6 +4,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config,
     name: 'volunteam',
     slug: 'volunteam',
+    "android": {
+        "package": "com.volunteam.app"
+    },
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icon.png',

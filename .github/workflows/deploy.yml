@@ -42,7 +42,7 @@ jobs:
           CI: 'true'
         run: |
           if [ ! -d "android" ]; then
-            npx expo prebuild --platform android --non-interactive
+            npx expo prebuild --platform android
           fi
           cd android && ./gradlew assembleRelease
 
