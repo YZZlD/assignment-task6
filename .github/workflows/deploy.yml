@@ -37,11 +37,26 @@ jobs:
       - name: 6. Prebuild & Build Android APK
         env:
           CI: 'true'
+          GRADLE_OPTS: '-Xmx3072m -Xss4m -Dorg.gradle.jvmargs="-Xmx3072m -Xss4m"'
         run: |
           if [ ! -d "android" ]; then
             npx expo prebuild --platform android --no-install
             npm install || npm install --legacy-peer-deps
           fi
+
+          BOOST_DIR="node_modules/expo-modules-core/android/build/downloads"
+          BOOST_FILE="$BOOST_DIR/boost_1_76_0.tar.gz"
+          mkdir -p "$BOOST_DIR"
+          rm -f "$BOOST_FILE"
+
+          curl -fL --retry 3 \
+            "https://archives.boost.io/release/1.76.0/source/boost_1_76_0.tar.gz" \
+            -o "$BOOST_FILE" || \
+          curl -fL --retry 3 \
+            "https://sourceforge.net/projects/boost/files/boost/1.76.0/boost_1_76_0.tar.gz/download" \
+            -o "$BOOST_FILE"
+
+          file "$BOOST_FILE"
           npx react-native config --verbose
           cd android && ./gradlew assembleRelease
 
