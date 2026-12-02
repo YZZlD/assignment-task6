@@ -27,17 +27,23 @@ jobs:
           distribution: 'temurin'
 
       - name: 4. Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: 5. Install Project Dependencies
-        run: npm ci
+        run: npm ci || npm install
 
       - name: 6. Setup Expo CLI & EAS CLI
-        run: |
-          npm install -g expo-cli eas-cli
+        run: npm install -g expo-cli eas-cli
 
-      - name: 7. Build Android Standalone APK
+      - name: 7. Prebuild & Build Android APK
+        env:
+          CI: 'true'
         run: |
+          if [ ! -d "android" ]; then
+            npx expo prebuild --platform android --non-interactive
+          fi
           npx expo run:android --variant release || (cd android && ./gradlew assembleRelease)
 
       - name: 8. Locate Built APK & Rename
