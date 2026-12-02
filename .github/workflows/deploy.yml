@@ -34,30 +34,27 @@ jobs:
       - name: 5. Install Project Dependencies
         run: npm ci || npm install
 
-      - name: 6. Setup EAS CLI
-        run: npm install -g eas-cli
-
-      - name: 7. Prebuild & Build Android APK
+      - name: 6. Prebuild & Build Android APK
         env:
           CI: 'true'
         run: |
           if [ ! -d "android" ]; then
-            npx expo prebuild --platform android --no-install
+            npx expo prebuild --platform android
           fi
-          node ./node_modules/@react-native-community/cli/build/bin.js config --verbose || true
+          npx react-native config --verbose
           cd android && ./gradlew assembleRelease
 
-      - name: 8. Locate Built APK & Rename
+      - name: 7. Locate Built APK & Rename
         run: |
           mkdir -p build-output
-          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_PATH" ]; then
             echo "APK build file not found!"
             exit 1
           fi
           cp "$APK_PATH" build-output/app-release.apk
 
-      - name: 9. Upload APK Asset to GitHub Release
+      - name: 8. Upload APK Asset to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: build-output/app-release.apk
